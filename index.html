@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live F1 Standings & Results</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0a0a0a;
+      color: #f1f1f1;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #e10600;
+      padding: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2em;
+    }
+
+    .container {
+      padding: 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h2 {
+      border-bottom: 2px solid #e10600;
+      padding-bottom: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 40px;
+    }
+
+    th, td {
+      border: 1px solid #444;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #222;
+    }
+
+    tr:nth-child(even) {
+      background-color: #111;
+    }
+
+    .loading {
+      text-align: center;
+      margin: 40px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Formula 1 2025 Live Standings & Race Results</h1>
+  </header>
+
+  <div class="container">
+    <h2>Driver Standings</h2>
+    <div class="loading" id="loading-standings">Loading standings...</div>
+    <table id="standings-table" style="display:none;">
+      <thead>
+        <tr>
+          <th>Pos</th>
+          <th>Driver</th>
+          <th>Team</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h2>Latest Race Results</h2>
+    <div class="loading" id="loading-results">Loading race results...</div>
+    <table id="results-table" style="display:none;">
+      <thead>
+        <tr>
+          <th>Pos</th>
+          <th>Driver</th>
+          <th>Team</th>
+          <th>Time/Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const standingsTable = document.getElementById("standings-table");
+    const resultsTable = document.getElementById("results-table");
+
+    async function fetchStandings() {
+      const res = await fetch("https://ergast.com/api/f1/current/driverStandings.json");
+      const data = await res.json();
+      const standings = data.MRData.StandingsTable.StandingsLists[0].DriverStandings;
+
+      const tbody = standingsTable.querySelector("tbody");
+      tbody.innerHTML = "";
+
+      standings.forEach(driver => {
+        const row = `
+          <tr>
+            <td>${driver.position}</td>
+            <td>${driver.Driver.givenName} ${driver.Driver.familyName}</td>
+            <td>${driver.Constructors[0].name}</td>
+            <td>${driver.points}</td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+
+      document.getElementById("loading-standings").style.display = "none";
+      standingsTable.style.display = "table";
+    }
+
+    async function fetchLastRaceResults() {
+      const res = await fetch("https://ergast.com/api/f1/current/last/results.json");
+      const data = await res.json();
+      const results = data.MRData.RaceTable.Races[0].Results;
+
+      const tbody = resultsTable.querySelector("tbody");
+      tbody.innerHTML = "";
+
+      results.forEach(result => {
+        const driver = result.Driver;
+        const constructor = result.Constructor;
+        const status = result.Time ? result.Time.time : result.status;
+
+        const row = `
+          <tr>
+            <td>${result.position}</td>
+            <td>${driver.givenName} ${driver.familyName}</td>
+            <td>${constructor.name}</td>
+            <td>${status}</td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+
+      document.getElementById("loading-results").style.display = "none";
+      resultsTable.style.display = "table";
+    }
+
+    fetchStandings();
+    fetchLastRaceResults();
+  </script>
+</body>
+</html>
